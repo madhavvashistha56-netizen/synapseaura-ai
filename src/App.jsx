@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { 
-  Code2, Bot, Compass, Terminal, FileText, History, 
+import {
+  Code2, Bot, Compass, Terminal, FileText, History,
   BarChart3, LogOut, Sparkles, CheckCircle2, ChevronRight,
   User, Lock, Mail, ArrowRight, Copy, Check,
   Send, Upload, Award, AlertCircle, RefreshCw,
@@ -236,7 +236,7 @@ export default function App() {
       reader.readAsDataURL(file);
 
       const updatedMessages = [
-        ...chatMessages, 
+        ...chatMessages,
         { sender: "user", text: `Attached file: ${file.name}` },
         { sender: "ai", text: `I have received the file "${file.name}". Please ask your specific question or let me know what you would like me to explain.` }
       ];
@@ -407,7 +407,7 @@ STRICT RESPONSE RULES:
 
       const isLaw = selectedSubject === "LLB / Law (Legal Studies)";
 
-      const userPrompt = isLaw 
+      const userPrompt = isLaw
         ? `Write a comprehensive, exhaustive, 4 to 5 page masterclass legal chapter on: "${query}".
 Academic Target: ${selectedGrade} - ${selectedSubject}.
 
@@ -655,7 +655,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
   };
 
   const toggleRoadmapStep = (id) => {
-    const updatedSteps = roadmapSteps.map((step) => 
+    const updatedSteps = roadmapSteps.map((step) =>
       step.id === id ? { ...step, completed: !step.completed } : step
     );
     setRoadmapSteps(updatedSteps);
@@ -735,17 +735,17 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
   const overallLearningIndex = Math.min(
     100,
     Math.round(
-      (roadmapPercentage * 0.35) + 
-      (Math.min(dailyStreak, 30) * 1) + 
-      (Math.min(totalNotesCount, 10) * 1.5) + 
-      (Math.min(codeQueriesCount + aiMentorQueriesCount, 10) * 1.5) + 
+      (roadmapPercentage * 0.35) +
+      (Math.min(dailyStreak, 30) * 1) +
+      (Math.min(totalNotesCount, 10) * 1.5) +
+      (Math.min(codeQueriesCount + aiMentorQueriesCount, 10) * 1.5) +
       (resumeAtsScore * 0.2)
     )
   );
 
   if (!user) {
     return (
-      <div 
+      <div
         className="min-h-screen flex items-center justify-between p-6 sm:p-12 lg:px-20 bg-cover bg-center bg-no-repeat relative"
         style={{ backgroundImage: "url('/bg.png')" }}
       >
@@ -861,7 +861,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans relative overflow-x-hidden">
-      
+
       {activeNoteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
@@ -873,7 +873,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <span className="text-xs text-slate-400">{activeNoteModal.subject}</span>
                 <h3 className="text-lg font-bold text-white mt-1">{activeNoteModal.title}</h3>
               </div>
-              <button 
+              <button
                 onClick={() => setActiveNoteModal(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
               >
@@ -904,16 +904,15 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
       )}
 
       {sidebarOpen && (
-        <div 
+        <div
           onClick={() => setSidebarOpen(false)}
           className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 transition-opacity"
         />
       )}
 
-      <aside 
-        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-slate-900 border-r border-slate-800 p-5 flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-2xl ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+      <aside
+        className={`fixed top-0 bottom-0 left-0 z-50 w-72 bg-slate-900 border-r border-slate-800 p-5 flex flex-col justify-between transition-transform duration-300 ease-in-out shadow-2xl ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
       >
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -927,7 +926,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
               </div>
             </div>
 
-            <button 
+            <button
               onClick={() => setSidebarOpen(false)}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
             >
@@ -955,11 +954,10 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     setActiveTab(tab.id);
                     setSidebarOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
-                    isActive 
-                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20" 
+                  className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${isActive
+                      ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/20"
                       : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-4 h-4" />
                   {tab.label}
@@ -988,7 +986,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
         </div>
       </aside>
 
-      <main 
+      <main
         className="flex-1 p-6 md:p-8 overflow-y-auto w-full bg-cover bg-center relative flex flex-col justify-between"
         style={activeTab === "home" ? { backgroundImage: "url('/home-bg.png')" } : {}}
       >
@@ -1039,7 +1037,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div 
+                <div
                   onClick={() => setActiveTab("notes")}
                   className="bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 p-5 rounded-2xl cursor-pointer transition-all backdrop-blur-md"
                 >
@@ -1050,7 +1048,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   <p className="text-xs text-slate-400 mt-1">Live AI textbook syllabus extraction, chapter derivations, and document uploads.</p>
                 </div>
 
-                <div 
+                <div
                   onClick={() => setActiveTab("quickcoder")}
                   className="bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 p-5 rounded-2xl cursor-pointer transition-all backdrop-blur-md"
                 >
@@ -1061,7 +1059,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   <p className="text-xs text-slate-400 mt-1">Multi-language code generator and direct file editing support.</p>
                 </div>
 
-                <div 
+                <div
                   onClick={() => setActiveTab("mentor")}
                   className="bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 p-5 rounded-2xl cursor-pointer transition-all backdrop-blur-md"
                 >
@@ -1097,7 +1095,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       onChange={handleNotesFileUpload}
                       accept=".pdf,.txt,.doc,.docx"
                     />
-                    <label 
+                    <label
                       htmlFor="notesFileUpload"
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-950 hover:bg-slate-800 border border-amber-500/40 rounded-xl text-xs text-amber-400 cursor-pointer font-medium"
                     >
@@ -1180,7 +1178,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
                           {note.grade}
                         </span>
-                        
+
                         <button
                           onClick={() => handleDeleteNote(note.id)}
                           title="Delete note"
@@ -1189,7 +1187,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      
+
                       <h4 className="font-semibold text-white text-base mb-2">{note.title}</h4>
                       <p className="text-xs text-slate-400 leading-relaxed mb-4 line-clamp-3">{note.summary}</p>
                     </div>
@@ -1198,7 +1196,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       <span className="text-[11px] text-slate-500">
                         {note.subject}
                       </span>
-                      <button 
+                      <button
                         onClick={() => setActiveNoteModal(note)}
                         className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium cursor-pointer"
                       >
@@ -1219,11 +1217,10 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     <button
                       key={lang}
                       onClick={() => setSelectedLang(lang)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                        selectedLang === lang
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${selectedLang === lang
                           ? "bg-indigo-600 border-indigo-500 text-white"
                           : "bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800"
-                      }`}
+                        }`}
                     >
                       {lang}
                     </button>
@@ -1238,7 +1235,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     onChange={handleCoderFileUpload}
                     accept=".py,.js,.jsx,.ts,.tsx,.cpp,.c,.java,.sql,.html,.css"
                   />
-                  <label 
+                  <label
                     htmlFor="coderFile"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-indigo-400 cursor-pointer font-medium"
                   >
@@ -1268,8 +1265,8 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden mt-4">
                   <div className="flex justify-between items-center px-4 py-2.5 bg-slate-950/70 border-b border-slate-800 text-xs text-slate-400">
                     <span>Output ({selectedLang})</span>
-                    <button 
-                      onClick={handleCopyCode} 
+                    <button
+                      onClick={handleCopyCode}
                       className="flex items-center gap-1 hover:text-white cursor-pointer transition-colors"
                     >
                       {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -1298,17 +1295,16 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   </button>
 
                   <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">Chat History</p>
-                  
+
                   <div className="space-y-1.5 overflow-y-auto max-h-[480px] pr-1">
                     {mentorChats.map((chat) => (
                       <div
                         key={chat.id}
                         onClick={() => handleSelectChat(chat.id)}
-                        className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-all ${
-                          chat.id === activeChatId
+                        className={`group flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium cursor-pointer transition-all ${chat.id === activeChatId
                             ? "bg-slate-800 text-indigo-400 border border-slate-700"
                             : "text-slate-400 hover:text-slate-200 hover:bg-slate-950/60"
-                        }`}
+                          }`}
                       >
                         <span className="truncate flex-1">{chat.title}</span>
                         {mentorChats.length > 1 && (
@@ -1354,16 +1350,15 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
 
                 <div className="flex-1 p-5 overflow-y-auto space-y-4">
                   {chatMessages.map((msg, idx) => (
-                    <div 
-                      key={idx} 
+                    <div
+                      key={idx}
                       className={`flex ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
                     >
-                      <div 
-                        className={`max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed ${
-                          msg.sender === "user" 
-                            ? "bg-indigo-600 text-white rounded-br-none shadow-md font-sans" 
+                      <div
+                        className={`max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed ${msg.sender === "user"
+                            ? "bg-indigo-600 text-white rounded-br-none shadow-md font-sans"
                             : "bg-slate-950 border border-slate-800/90 text-slate-100 rounded-bl-none shadow-lg font-sans whitespace-pre-wrap selection:bg-indigo-500"
-                        }`}
+                          }`}
                       >
                         {msg.text}
                       </div>
@@ -1373,20 +1368,20 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 </div>
 
                 <div className="px-4 py-2 bg-slate-950/40 border-t border-slate-800/60 flex gap-2 overflow-x-auto text-xs">
-                  <button 
-                    onClick={() => setMentorInput("Explain Lagrange Mean Value Theorem (LMVT) with a step-by-step example")} 
+                  <button
+                    onClick={() => setMentorInput("Explain Lagrange Mean Value Theorem (LMVT) with a step-by-step example")}
                     className="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     LMVT Theorem
                   </button>
-                  <button 
-                    onClick={() => setMentorInput("Explain this problem step by step with clear calculations")} 
+                  <button
+                    onClick={() => setMentorInput("Explain this problem step by step with clear calculations")}
                     className="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     Step-by-Step Solution
                   </button>
-                  <button 
-                    onClick={() => setMentorInput("Explain Newton's Laws of Motion with formulas and everyday examples")} 
+                  <button
+                    onClick={() => setMentorInput("Explain Newton's Laws of Motion with formulas and everyday examples")}
                     className="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 whitespace-nowrap cursor-pointer transition-colors"
                   >
                     Newton's Laws
@@ -1401,8 +1396,8 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     onChange={handleMentorFileUpload}
                     accept="image/*,.pdf,.txt,.js,.py,.cpp,.html"
                   />
-                  <label 
-                    htmlFor="mentorFile" 
+                  <label
+                    htmlFor="mentorFile"
                     className="p-2.5 bg-slate-900 border border-slate-800 hover:border-indigo-500 rounded-xl text-slate-400 hover:text-indigo-400 cursor-pointer transition-colors"
                     title="Attach image or problem file"
                   >
@@ -1416,7 +1411,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     placeholder="Ask a question or attach a problem file (English)..."
                     className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"
                   />
-                  <button 
+                  <button
                     type="submit"
                     className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center transition-all"
                   >
@@ -1444,7 +1439,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       onChange={handleRoadmapFileUpload}
                       accept=".pdf,.txt,.doc,.docx"
                     />
-                    <label 
+                    <label
                       htmlFor="roadmapFile"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-indigo-500/40 rounded-xl text-xs text-indigo-400 cursor-pointer font-medium"
                     >
@@ -1497,16 +1492,14 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     <div
                       key={step.id}
                       onClick={() => toggleRoadmapStep(step.id)}
-                      className={`flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-all ${
-                        step.completed 
+                      className={`flex items-center justify-between p-3.5 rounded-xl border cursor-pointer transition-all ${step.completed
                           ? "bg-emerald-950/20 border-emerald-500/30 text-emerald-300"
                           : "bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                          step.completed ? "bg-emerald-500 text-black" : "bg-slate-800 text-slate-400"
-                        }`}>
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${step.completed ? "bg-emerald-500 text-black" : "bg-slate-800 text-slate-400"
+                          }`}>
                           {idx + 1}
                         </div>
                         <span className={`text-sm ${step.completed ? "line-through opacity-80" : ""}`}>
@@ -1546,12 +1539,12 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 </div>
 
                 <div className="border-2 border-dashed border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 text-center transition-colors">
-                  <input 
-                    type="file" 
+                  <input
+                    type="file"
                     accept=".pdf,.txt,.doc,.docx"
                     id="resumeUpload"
                     onChange={handleFileUpload}
-                    className="hidden" 
+                    className="hidden"
                   />
                   <label htmlFor="resumeUpload" className="cursor-pointer flex flex-col items-center gap-2">
                     <Upload className="w-8 h-8 text-indigo-400" />
@@ -1677,7 +1670,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-4">
                   <h4 className="font-semibold text-white">Roadmap Milestone Progress</h4>
                   <div className="w-full bg-slate-950 h-3.5 rounded-full overflow-hidden border border-slate-800">
-                    <div 
+                    <div
                       className="bg-indigo-600 h-full rounded-full transition-all duration-500"
                       style={{ width: `${roadmapPercentage}%` }}
                     />
@@ -1691,32 +1684,28 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl space-y-3">
                   <h4 className="font-semibold text-white">Dynamic Achievements</h4>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${
-                      dailyStreak >= 1 
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-300" 
+                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${dailyStreak >= 1
+                        ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
-                    }`}>
+                      }`}>
                       <Flame className="w-4 h-4 fill-amber-400 text-amber-400" /> {dailyStreak} Day Streak
                     </span>
-                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${
-                      roadmapPercentage > 0 
-                        ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-300" 
+                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${roadmapPercentage > 0
+                        ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
-                    }`}>
+                      }`}>
                       <Award className="w-4 h-4" /> Roadmap Starter
                     </span>
-                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${
-                      totalNotesCount >= 2 
-                        ? "bg-amber-500/10 border-amber-500/30 text-amber-300" 
+                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${totalNotesCount >= 2
+                        ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
-                    }`}>
+                      }`}>
                       <Award className="w-4 h-4" /> Active Scholar
                     </span>
-                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${
-                      resumeAtsScore >= 70 
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300" 
+                    <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${resumeAtsScore >= 70
+                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
-                    }`}>
+                      }`}>
                       <Award className="w-4 h-4" /> Career Ready ATS
                     </span>
                   </div>
