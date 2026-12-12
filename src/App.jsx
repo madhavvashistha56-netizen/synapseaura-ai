@@ -934,7 +934,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
             </button>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1">1
             {[
               { id: "home", label: "Home Dashboard", icon: Sparkles },
               { id: "notes", label: "Class 1 to PG Notes", icon: BookOpen },
