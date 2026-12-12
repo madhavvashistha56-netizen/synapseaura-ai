@@ -30,7 +30,6 @@ export default function App() {
   const [roadmapSteps, setRoadmapSteps] = useState([]);
   const [analysisResult, setAnalysisResult] = useState(null);
 
-  // --- MULTI-CHAT STATES (AI Mentor History) ---
   const [mentorChats, setMentorChats] = useState([
     {
       id: 1,
@@ -194,7 +193,61 @@ export default function App() {
 
   const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
 
-  // --- NEW CHAT HANDLER ---
+  const callOpenRouter = async ({ messages, maxTokens = 2500 }) => {
+    if (!OPENROUTER_API_KEY) {
+      throw new Error("VITE_OPENROUTER_API_KEY is missing. Add it in .env and Vercel Environment Variables.");
+    }
+
+    const candidateModels = [
+      "openrouter/free",
+      "google/gemma-3-27b-it:free",
+      "meta-llama/llama-3.3-70b-instruct:free",
+      "mistralai/mistral-small-3.1-24b-instruct:free"
+    ];
+
+    let lastError = "No model responded";
+
+    for (const modelId of candidateModels) {
+      try {
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+            "HTTP-Referer": window.location.origin || "http://localhost:5173",
+            "X-Title": "SynapseAura",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: modelId,
+            messages,
+            max_tokens: maxTokens
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          const errDetail = data?.error?.message || `HTTP ${response.status}`;
+          lastError = `${modelId}: ${errDetail}`;
+          console.warn(`OpenRouter model failed (${lastError})`);
+          continue;
+        }
+
+        const content = data?.choices?.[0]?.message?.content;
+        if (typeof content === "string" && content.trim().length > 0) {
+          return content.trim();
+        }
+
+        lastError = `${modelId}: Empty content in response`;
+      } catch (err) {
+        lastError = `${modelId}: ${err?.message || "Network error"}`;
+        console.warn(`Fetch error on ${modelId}:`, err);
+      }
+    }
+
+    throw new Error(`All OpenRouter models failed. Last error: ${lastError}`);
+  };
+
   const handleNewChat = () => {
     const newChatObj = {
       id: Date.now(),
@@ -290,20 +343,9 @@ export default function App() {
 STRICT RESPONSE RULES:
 1. Always respond strictly in clear, natural English.
 2. NEVER wrap theoretical, academic, or mathematical solutions inside code blocks (do NOT use triple backticks or single backticks).
-3. Write solutions like a human teacher on a whiteboard using simple line breaks, numbered steps, and bullet points:
-   - Problem Statement
-   - Condition & Applicable Theorems
-   - Step 1: Breakdown
-   - Step 2: Step-by-step Calculation
-   - Final Answer clearly stated
-4. Write mathematical expressions directly in plain, readable text (e.g. f'(c) = [f(b) - f(a)] / [b - a]).
+3. Write solutions like a human teacher on a whiteboard using simple line breaks, numbered steps, and bullet points.
+4. Write mathematical expressions directly in plain, readable text.
 5. Maintain a helpful, respectful, and educational tone.`;
-
-      const activeFreeModels = [
-        "google/gemini-2.0-flash-lite-preview-02-05:free",
-        "meta-llama/llama-3.2-11b-vision-instruct:free",
-        "openrouter/auto"
-      ];
 
       const formattedMessages = [
         { role: "system", content: systemInstruction },
@@ -321,37 +363,10 @@ STRICT RESPONSE RULES:
         ];
       }
 
-      let aiReply = "";
-
-      for (const modelId of activeFreeModels) {
-        try {
-          const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-              "HTTP-Referer": window.location.origin || "http://localhost:5173",
-              "X-Title": "SynapseAura",
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: modelId,
-              messages: formattedMessages
-            })
-          });
-
-          const data = await response.json();
-          if (data.choices?.[0]?.message?.content) {
-            aiReply = data.choices[0].message.content;
-            break;
-          }
-        } catch (innerErr) {
-          console.warn(`Model ${modelId} failed, trying next...`);
-        }
-      }
-
-      if (!aiReply) {
-        aiReply = "Unable to process the query. Please rephrase or submit your question again.";
-      }
+      const aiReply = await callOpenRouter({
+        messages: formattedMessages,
+        maxTokens: 2000
+      });
 
       const cleanOutput = aiReply
         .replace(/```[a-z]*\n?/gi, "")
@@ -381,7 +396,7 @@ STRICT RESPONSE RULES:
         ...withUserMessages,
         {
           sender: "ai",
-          text: "Connection issue encountered. Please verify your internet connection."
+          text: `Unable to fetch response right now (${err?.message || "Connection issue"}). Please try again.`
         }
       ];
       const errorChats = mentorChats.map(chat => {
@@ -403,110 +418,22 @@ STRICT RESPONSE RULES:
     const query = customNoteQuery.trim();
 
     try {
-      const systemPrompt = `You are a Senior Academic Professor and Elite Legal/Textbook Author. Your objective is to create exhaustive, multi-page, publication-grade academic or legal revision notes for students. Write extensively without summarizing or skipping details. Never use backticks (\`\`\`).`;
+      const systemPrompt =
+        "You are a Senior Academic Professor and Textbook Author. Write clear, structured, well-explained study notes in plain English. Do NOT use backticks (```).";
 
       const isLaw = selectedSubject === "LLB / Law (Legal Studies)";
 
       const userPrompt = isLaw
-        ? `Write a comprehensive, exhaustive, 4 to 5 page masterclass legal chapter on: "${query}".
-Academic Target: ${selectedGrade} - ${selectedSubject}.
+        ? `Write structured study notes on "${query}" for ${selectedGrade} - ${selectedSubject}. Include: 1) Overview & Statutory Provisions, 2) Key Doctrines & Case Laws, 3) Practical Examples, and 4) Exam Summary & Key Questions. Keep formatting clean without backticks.`
+        : `Write structured, exam-ready study notes on "${query}" for ${selectedGrade} - ${selectedSubject}. Include: 1) Core Concepts & Definitions, 2) Important Formulas/Rules on single lines, 3) Step-by-step Solved Example, and 4) Quick Revision Points & Exam Questions. Keep formatting clean without backticks.`;
 
-MANDATORY RULES:
-1. Write in-depth paragraphs and complete detailed legal explanations for every subtopic.
-2. Structure the content strictly with:
-   - Legislative Intent & Statutory Provisions (Relevant Sections & Acts)
-   - Landmark Case Laws & Judicial Precedents (Case name, facts, and court ruling)
-   - Legal Principles & Doctrines
-   - Analytical Case Scenarios & Exam Answers
-3. Do NOT use backticks (\`\`\`). Keep formatting clean in plain English text.
-
-PROVIDE EXTENSIVE DETAIL UNDER ALL 8 SECTIONS:
-SECTION 1: INTRODUCTION & HISTORICAL EVOLUTION
-SECTION 2: CORE STATUTORY PROVISIONS & SECTIONS
-SECTION 3: LANDMARK CASE LAWS & JUDICIAL INTERPRETATIONS
-SECTION 4: LEGAL DOCTRINES & THEORETICAL FRAMEWORK
-SECTION 5: PRACTICAL APPLICATIONS & REAL-WORLD SCENARIOS
-SECTION 6: LEGISLATIVE GAPS & CRITICAL ANALYSIS
-SECTION 7: COMMON PITFALLS IN LEGAL DRAFTING & EXAMS
-SECTION 8: HIGH-YIELD EXAM QUESTION BANK (WITH MOOT COURT STYLE MODEL ANSWERS)`
-        : `Write a comprehensive, exhaustive, 4 to 5 page masterclass textbook chapter on: "${query}".
-Academic Target: ${selectedGrade} - ${selectedSubject}.
-
-MANDATORY RULES:
-1. Write in-depth paragraphs and complete detailed explanations for every subtopic.
-2. Write every mathematical equation, chemical formula, and law on dedicated single lines in clean, plain English text (e.g. 1 mol = 6.022 x 10^23 particles, F = m * a, p = m * v).
-3. Do NOT break single variables or numbers into strange vertical lists. Keep all formulas accurate with units.
-
-PROVIDE EXTENSIVE DETAIL UNDER ALL 8 SECTIONS:
-
-SECTION 1: CHAPTER OVERVIEW & HISTORICAL CONTEXT
-- In-depth theoretical background, discoveries, historical timeline, and foundational significance in ${selectedSubject}.
-
-SECTION 2: CORE POSTULATES, DEFINITIONS & SCIENTIFIC PRINCIPLES
-- Complete definitions of every fundamental term and underlying physical or chemical mechanism.
-
-SECTION 3: COMPLETE FORMULA DIRECTORY & UNIT BREAKDOWN
-- Exhaustive list of all governing formulas, equations, constants, and relations.
-- State each variable, SI unit, dimensional formula, and validity conditions.
-
-SECTION 4: STEP-BY-STEP MATHEMATICAL DERIVATIONS & PROOFS
-- Write out the complete mathematical or conceptual derivation step-by-step with thorough logical explanations.
-
-SECTION 5: REAL-WORLD PHENOMENA & PRACTICAL APPLICATIONS
-- At least 4 to 5 detailed applications in modern engineering, laboratory experiments, industry, and daily life.
-
-SECTION 6: SOLVED NUMERICAL PROBLEMS (ACADEMIC BENCHMARK)
-- Problem 1 (Standard): Problem statement, given parameters, formula, complete arithmetic steps, final answer with units.
-- Problem 2 (Advanced Exam Level): Multi-step calculation with intermediate steps shown clearly.
-- Problem 3 (Conceptual Calculation): Full step-by-step resolution.
-
-SECTION 7: COMMON PITFALLS & EXAM TRAPS
-- Common conceptual mistakes students make in board/college exams and unit conversion errors.
-
-SECTION 8: HIGH-YIELD EXAM QUESTION BANK
-- 5 Short Answer Questions (with comprehensive model answers).
-- 3 Long Essay-type Analytical Questions (with complete marking-scheme style solutions).`;
-
-      const modelsToTry = [
-        "google/gemini-2.0-flash-lite-preview-02-05:free",
-        "meta-llama/llama-3.2-11b-vision-instruct:free",
-        "openrouter/auto"
-      ];
-
-      let aiContent = "";
-
-      for (const mId of modelsToTry) {
-        try {
-          const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-              "HTTP-Referer": window.location.origin || "http://localhost:5173",
-              "X-Title": "SynapseAura",
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: mId,
-              messages: [
-                { role: "system", content: systemPrompt },
-                { role: "user", content: userPrompt }
-              ]
-            })
-          });
-
-          const data = await response.json();
-          if (data.choices?.[0]?.message?.content) {
-            aiContent = data.choices[0].message.content;
-            break;
-          }
-        } catch (innerErr) {
-          console.warn(`Model ${mId} failed, trying next...`);
-        }
-      }
-
-      if (!aiContent || aiContent.length < 200) {
-        throw new Error("Empty response received from AI models");
-      }
+      const aiContent = await callOpenRouter({
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        maxTokens: 2500
+      });
 
       const cleanContent = aiContent
         .replace(/```[a-z]*\n?/gi, "")
@@ -518,7 +445,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
         title: query,
         grade: selectedGrade,
         subject: selectedSubject,
-        summary: `Exhaustive 4-5 page chapter guide for ${query} (${selectedGrade} - ${selectedSubject}) with derivations, formula directory, solved numericals, and exam questions.`,
+        summary: `Study notes for ${query} (${selectedGrade} - ${selectedSubject}) with concepts, examples, and revision points.`,
         content: cleanContent
       };
 
@@ -534,7 +461,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
       setCustomNoteQuery("");
     } catch (err) {
       console.error("Notes generation error:", err);
-      alert("Note generate karne mein dikkat aayi. Please dobara click karein.");
+      alert(`Note generate karne mein dikkat aayi: ${err?.message || "Please dobara click karein."}`);
     } finally {
       setLoadingNotes(false);
     }
@@ -753,7 +680,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
 
         <div className="hidden lg:flex flex-col justify-center max-w-xl relative z-10 text-white space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 text-xs font-semibold w-fit tracking-wide uppercase">
-            <Sparkles className="w-3.5 h-3.5" /> Next-Gen EdTech Platform
+            <Sparkles className="w-3.5 h-3.5"/> Next-Gen EdTech Platform
           </div>
           <h1 className="text-5xl font-extrabold tracking-tight leading-tight">
             Learn & Excel with <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">SynapseAura</span>
@@ -766,7 +693,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
         <div className="w-full max-w-md ml-auto bg-slate-900/90 border border-slate-800/90 backdrop-blur-xl rounded-2xl p-8 sm:p-10 shadow-2xl relative z-10 overflow-hidden">
           <div className="text-center mb-8">
             <div className="inline-flex p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mb-3">
-              <Code2 className="w-8 h-8" />
+              <Code2 className="w-8 h-8"/>
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-white">SynapseAura</h2>
             <p className="text-slate-400 text-sm mt-1">
@@ -779,7 +706,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
               <div>
                 <label className="text-xs text-slate-300 font-medium block mb-1.5">Full Name</label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"/>
                   <input
                     type="text"
                     required
@@ -795,7 +722,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
             <div>
               <label className="text-xs text-slate-300 font-medium block mb-1.5">Email Address</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"/>
                 <input
                   type="email"
                   required
@@ -810,7 +737,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
             <div>
               <label className="text-xs text-slate-300 font-medium block mb-1.5">Password</label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"/>
                 <input
                   type="password"
                   required
@@ -827,7 +754,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
               className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 mt-3 cursor-pointer"
             >
               {authMode === "login" ? "Sign In" : "Create Account"}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4"/>
             </button>
           </form>
 
@@ -861,7 +788,6 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex font-sans relative overflow-x-hidden">
-
       {activeNoteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
@@ -877,7 +803,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 onClick={() => setActiveNoteModal(null)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5"/>
               </button>
             </div>
 
@@ -890,7 +816,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 onClick={() => handleDeleteNote(activeNoteModal.id)}
                 className="flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300 px-3 py-2 rounded-xl hover:bg-rose-500/10 transition-colors cursor-pointer"
               >
-                <Trash2 className="w-4 h-4" /> Delete Note
+                <Trash2 className="w-4 h-4"/> Delete Note
               </button>
               <button
                 onClick={() => setActiveNoteModal(null)}
@@ -918,7 +844,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-                <Code2 className="w-6 h-6" />
+                <Code2 className="w-6 h-6"/>
               </div>
               <div>
                 <h2 className="font-bold tracking-tight text-white leading-tight">SynapseAura</h2>
@@ -930,11 +856,11 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
               onClick={() => setSidebarOpen(false)}
               className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5"/>
             </button>
           </div>
 
-          <nav className="space-y-1">1
+          <nav className="space-y-1">
             {[
               { id: "home", label: "Home Dashboard", icon: Sparkles },
               { id: "notes", label: "Class 1 to PG Notes", icon: BookOpen },
@@ -959,7 +885,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
                     }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4"/>
                   {tab.label}
                 </button>
               );
@@ -981,7 +907,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
             onClick={handleLogout}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
           >
-            <LogOut className="w-4 h-4" /> Log Out
+            <LogOut className="w-4 h-4"/> Log Out
           </button>
         </div>
       </aside>
@@ -1001,7 +927,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 onClick={() => setSidebarOpen(true)}
                 className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white hover:border-indigo-500/50 hover:bg-slate-800 cursor-pointer flex items-center gap-2 transition-all shadow-md"
               >
-                <Menu className="w-5 h-5 text-indigo-400" />
+                <Menu className="w-5 h-5 text-indigo-400"/>
                 <span className="text-xs font-semibold hidden sm:inline">Menu</span>
               </button>
 
@@ -1020,7 +946,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <div className="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl backdrop-blur-md">
                   <span className="text-xs text-slate-400 font-medium">Daily Streak</span>
                   <p className="text-3xl font-bold text-indigo-400 mt-1 flex items-center gap-2">
-                    <Flame className="w-7 h-7 text-amber-500 fill-amber-500 animate-pulse" />
+                    <Flame className="w-7 h-7 text-amber-500 fill-amber-500 animate-pulse"/>
                     {dailyStreak} {dailyStreak === 1 ? "Day" : "Days"}
                   </p>
                 </div>
@@ -1042,7 +968,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   className="bg-slate-900/90 border border-slate-800 hover:border-amber-500/50 p-5 rounded-2xl cursor-pointer transition-all backdrop-blur-md"
                 >
                   <div className="p-2.5 bg-amber-500/10 text-amber-400 rounded-xl w-fit mb-3">
-                    <BookOpen className="w-5 h-5" />
+                    <BookOpen className="w-5 h-5"/>
                   </div>
                   <h4 className="font-semibold text-white">Class 1 to PG Notes</h4>
                   <p className="text-xs text-slate-400 mt-1">Live AI textbook syllabus extraction, chapter derivations, and document uploads.</p>
@@ -1053,7 +979,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   className="bg-slate-900/90 border border-slate-800 hover:border-indigo-500/50 p-5 rounded-2xl cursor-pointer transition-all backdrop-blur-md"
                 >
                   <div className="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl w-fit mb-3">
-                    <Terminal className="w-5 h-5" />
+                    <Terminal className="w-5 h-5"/>
                   </div>
                   <h4 className="font-semibold text-white">Synapse Coder</h4>
                   <p className="text-xs text-slate-400 mt-1">Multi-language code generator and direct file editing support.</p>
@@ -1064,7 +990,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   className="bg-slate-900/90 border border-slate-800 hover:border-cyan-500/50 p-5 rounded-2xl cursor-pointer transition-all backdrop-blur-md"
                 >
                   <div className="p-2.5 bg-cyan-500/10 text-cyan-400 rounded-xl w-fit mb-3">
-                    <Bot className="w-5 h-5" />
+                    <Bot className="w-5 h-5"/>
                   </div>
                   <h4 className="font-semibold text-white">AI Mentor Tutor</h4>
                   <p className="text-xs text-slate-400 mt-1">Direct interactive AI answers questions, images, and documents in English.</p>
@@ -1079,7 +1005,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-5">
                   <div>
                     <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                      <GraduationCap className="w-5 h-5 text-amber-400" />
+                      <GraduationCap className="w-5 h-5 text-amber-400"/>
                       Class 1 to Post Graduation (PG) Notes Hub
                     </h3>
                     <p className="text-xs text-slate-400 mt-1">
@@ -1099,7 +1025,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       htmlFor="notesFileUpload"
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-950 hover:bg-slate-800 border border-amber-500/40 rounded-xl text-xs text-amber-400 cursor-pointer font-medium"
                     >
-                      <Upload className="w-4 h-4" />
+                      <Upload className="w-4 h-4"/>
                       {notesFileName ? notesFileName : "Upload PDF/Document Notes"}
                     </label>
                   </div>
@@ -1158,11 +1084,11 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     >
                       {loadingNotes ? (
                         <>
-                          <RefreshCw className="w-4 h-4 animate-spin" /> Generating Notes...
+                          <RefreshCw className="w-4 h-4 animate-spin"/> Generating Notes...
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-4 h-4" /> Fetch & Generate
+                          <Sparkles className="w-4 h-4"/> Fetch & Generate
                         </>
                       )}
                     </button>
@@ -1184,7 +1110,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                           title="Delete note"
                           className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4"/>
                         </button>
                       </div>
 
@@ -1200,7 +1126,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                         onClick={() => setActiveNoteModal(note)}
                         className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-medium cursor-pointer"
                       >
-                        Read Full Content <ChevronRight className="w-3.5 h-3.5" />
+                        Read Full Content <ChevronRight className="w-3.5 h-3.5"/>
                       </button>
                     </div>
                   </div>
@@ -1239,7 +1165,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     htmlFor="coderFile"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-xl text-xs text-indigo-400 cursor-pointer font-medium"
                   >
-                    <FileUp className="w-3.5 h-3.5" />
+                    <FileUp className="w-3.5 h-3.5"/>
                     {coderFileName ? coderFileName : "Upload Code File"}
                   </label>
                 </div>
@@ -1257,7 +1183,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   onClick={handleGenerateCode}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" /> Generate
+                  <Sparkles className="w-4 h-4"/> Generate
                 </button>
               </div>
 
@@ -1269,7 +1195,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       onClick={handleCopyCode}
                       className="flex items-center gap-1 hover:text-white cursor-pointer transition-colors"
                     >
-                      {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copied ? <Check className="w-3.5 h-3.5 text-emerald-400"/> : <Copy className="w-3.5 h-3.5"/>}
                       {copied ? "Copied!" : "Copy Code"}
                     </button>
                   </div>
@@ -1281,17 +1207,15 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
             </div>
           )}
 
-          {/* --- AI MENTOR WITH CHAT HISTORY SIDEBAR & NEW CHAT --- */}
           {activeTab === "mentor" && (
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 h-[680px]">
-              {/* Chat History Sidebar */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between lg:col-span-1 shadow-xl">
                 <div>
                   <button
                     onClick={handleNewChat}
                     className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-indigo-600/20 flex items-center justify-center gap-2 mb-4 cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" /> New Chat
+                    <Plus className="w-4 h-4"/> New Chat
                   </button>
 
                   <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">Chat History</p>
@@ -1313,7 +1237,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                             className="opacity-0 group-hover:opacity-100 p-1 rounded hover:text-rose-400 transition-opacity"
                             title="Delete chat"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5"/>
                           </button>
                         )}
                       </div>
@@ -1326,12 +1250,11 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 </div>
               </div>
 
-              {/* Main Chat Interface */}
               <div className="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col lg:col-span-3 overflow-hidden shadow-xl">
                 <div className="p-4 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg">
-                      <Bot className="w-5 h-5" />
+                      <Bot className="w-5 h-5"/>
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-white">{currentChat?.title || "AI Mentor"}</h3>
@@ -1343,7 +1266,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
 
                   {mentorFileName && (
                     <span className="text-xs bg-indigo-500/10 text-indigo-400 px-2.5 py-1 rounded-full border border-indigo-500/20 flex items-center gap-1">
-                      <FileCode className="w-3.5 h-3.5" /> {mentorFileName}
+                      <FileCode className="w-3.5 h-3.5"/> {mentorFileName}
                     </span>
                   )}
                 </div>
@@ -1401,7 +1324,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     className="p-2.5 bg-slate-900 border border-slate-800 hover:border-indigo-500 rounded-xl text-slate-400 hover:text-indigo-400 cursor-pointer transition-colors"
                     title="Attach image or problem file"
                   >
-                    <Paperclip className="w-4 h-4" />
+                    <Paperclip className="w-4 h-4"/>
                   </label>
 
                   <input
@@ -1415,7 +1338,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     type="submit"
                     className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2.5 rounded-xl cursor-pointer flex items-center justify-center transition-all"
                   >
-                    <Send className="w-4 h-4" />
+                    <Send className="w-4 h-4"/>
                   </button>
                 </form>
               </div>
@@ -1443,7 +1366,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                       htmlFor="roadmapFile"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-950 hover:bg-slate-800 border border-indigo-500/40 rounded-xl text-xs text-indigo-400 cursor-pointer font-medium"
                     >
-                      <Upload className="w-3.5 h-3.5" />
+                      <Upload className="w-3.5 h-3.5"/>
                       {roadmapFileName ? roadmapFileName : "Upload Course/Syllabus File"}
                     </label>
                   </div>
@@ -1474,7 +1397,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     type="submit"
                     className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <RefreshCw className="w-4 h-4" /> Generate Roadmap
+                    <RefreshCw className="w-4 h-4"/> Generate Roadmap
                   </button>
                 </form>
               </div>
@@ -1507,7 +1430,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                         </span>
                       </div>
                       {step.completed ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400"/>
                       ) : (
                         <div className="w-5 h-5 rounded-full border border-slate-600" />
                       )}
@@ -1547,7 +1470,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                     className="hidden"
                   />
                   <label htmlFor="resumeUpload" className="cursor-pointer flex flex-col items-center gap-2">
-                    <Upload className="w-8 h-8 text-indigo-400" />
+                    <Upload className="w-8 h-8 text-indigo-400"/>
                     <span className="text-sm font-medium text-slate-200">
                       {fileName ? `Uploaded: ${fileName}` : "Click to Upload Resume (PDF / DOC / TXT)"}
                     </span>
@@ -1570,7 +1493,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   onClick={handleAnalyzeResume}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 cursor-pointer shadow-lg shadow-indigo-600/20"
                 >
-                  <Sparkles className="w-4 h-4" /> Run ATS Scan
+                  <Sparkles className="w-4 h-4"/> Run ATS Scan
                 </button>
               </div>
 
@@ -1590,7 +1513,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl">
                       <h5 className="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4" /> Matched Skills
+                        <CheckCircle2 className="w-4 h-4"/> Matched Skills
                       </h5>
                       <div className="flex flex-wrap gap-1.5">
                         {analysisResult.skillsFound.map((skill, i) => (
@@ -1603,7 +1526,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
 
                     <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl">
                       <h5 className="text-xs font-semibold text-rose-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <AlertCircle className="w-4 h-4" /> Missing Keywords
+                        <AlertCircle className="w-4 h-4"/> Missing Keywords
                       </h5>
                       <div className="flex flex-wrap gap-1.5">
                         {analysisResult.missingSkills.map((skill, i) => (
@@ -1641,7 +1564,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                 <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl">
                   <span className="text-xs text-slate-400 font-medium">Daily Streak</span>
                   <p className="text-2xl font-bold text-amber-400 mt-1 flex items-center gap-1.5">
-                    <Flame className="w-5 h-5 fill-amber-400" />
+                    <Flame className="w-5 h-5 fill-amber-400"/>
                     {dailyStreak} {dailyStreak === 1 ? "Day" : "Days"}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-1">Real calendar login tracking</p>
@@ -1688,25 +1611,25 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
                         ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
                       }`}>
-                      <Flame className="w-4 h-4 fill-amber-400 text-amber-400" /> {dailyStreak} Day Streak
+                      <Flame className="w-4 h-4 fill-amber-400 text-amber-400"/> {dailyStreak} Day Streak
                     </span>
                     <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${roadmapPercentage > 0
                         ? "bg-indigo-500/10 border-indigo-500/30 text-indigo-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
                       }`}>
-                      <Award className="w-4 h-4" /> Roadmap Starter
+                      <Award className="w-4 h-4"/> Roadmap Starter
                     </span>
                     <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${totalNotesCount >= 2
                         ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
                       }`}>
-                      <Award className="w-4 h-4" /> Active Scholar
+                      <Award className="w-4 h-4"/> Active Scholar
                     </span>
                     <span className={`px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 border transition-all ${resumeAtsScore >= 70
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                         : "bg-slate-950 border-slate-800 text-slate-600"
                       }`}>
-                      <Award className="w-4 h-4" /> Career Ready ATS
+                      <Award className="w-4 h-4"/> Career Ready ATS
                     </span>
                   </div>
                 </div>
@@ -1734,7 +1657,7 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
           )}
         </div>
 
-        <footer className="relative z-10 pt-8 pb-2 text-center border-t border-slate-800/80 mt-12 text-xs text-slate-500">
+ <footer className="relative z-10 pt-8 pb-2 text-center border-t border-slate-800/80 mt-12 text-xs text-slate-500">
           <p>
             SynapseAura AI Ecosystem • Designed & Developed with passion by{" "}
             <span className="text-indigo-400 font-semibold">Madhav Vashistha</span>
@@ -1744,3 +1667,4 @@ SECTION 8: HIGH-YIELD EXAM QUESTION BANK
     </div>
   );
 }
+``
